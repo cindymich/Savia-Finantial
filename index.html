@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Savia — Mis finanzas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --moss: #3E5C4E;
+    --moss-dark: #263A31;
+    --cream: #FBF7EF;
+    --clay: #B5654A;
+    --gold: #C79A4B;
+    --ok: #4E7A5E;
+    --warn: #C79A4B;
+    --danger: #B5654A;
+    --line: #E4DCC9;
+    --ink: #2B2621;
+    --ink-soft: #6B6459;
+    --card: #FFFFFF;
+    --radius: 16px;
+    --shadow: 0 2px 10px rgba(43,38,33,0.06);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:90px;
+  }
+  h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; margin:0;}
+  .app{max-width:480px; margin:0 auto; padding:0 18px;}
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex; align-items:baseline; justify-content:space-between;
+    padding:28px 0 18px 0;
+  }
+  .brand{display:flex; align-items:baseline; gap:8px;}
+  .brand .leaf{color:var(--ok); font-size:20px;}
+  .brand h1{font-size:26px; color:var(--moss-dark); letter-spacing:-0.02em;}
+  .topbar .sub{font-size:12px; color:var(--ink-soft);}
+  .logout-btn{
+    background:none; border:none; color:var(--ink-soft); font-size:13px;
+    cursor:pointer; text-decoration:underline; font-family:'Inter',sans-serif;
+    padding:6px;
+  }
+
+  /* ---------- Login screen ---------- */
+  #login-screen{
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:24px;
+  }
+  .login-card{
+    background:var(--card); border-radius:20px; padding:36px 28px;
+    box-shadow:var(--shadow); max-width:380px; width:100%;
+    border:1px solid var(--line);
+  }
+  .login-card .leaf-mark{
+    width:44px; height:44px; border-radius:50%; background:var(--moss);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--cream); font-size:22px; margin-bottom:18px;
+  }
+  .login-card h1{font-size:28px; color:var(--moss-dark); margin-bottom:4px;}
+  .login-card p{color:var(--ink-soft); font-size:14px; margin:0 0 24px 0;}
+  input[type=email], input[type=password], input[type=text], input[type=number], input[type=date]{
+    width:100%; padding:13px 14px; border-radius:11px; border:1.5px solid var(--line);
+    background:#fff; font-family:'Inter',sans-serif; font-size:15px; color:var(--ink);
+    margin-bottom:12px; outline:none; transition:border-color .15s;
+  }
+  input:focus{border-color:var(--moss);}
+  .btn{
+    width:100%; padding:14px; border-radius:11px; border:none;
+    background:var(--moss); color:var(--cream); font-family:'Inter',sans-serif;
+    font-weight:600; font-size:15px; cursor:pointer; transition:background .15s, transform .1s;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn:hover{background:var(--moss-dark);}
+  .btn.secondary{background:transparent; color:var(--moss); border:1.5px solid var(--moss);}
+  .btn.small{width:auto; padding:9px 16px; font-size:13px;}
+  .error-msg{color:var(--clay); font-size:13px; margin-top:-4px; margin-bottom:12px; min-height:16px;}
+
+  /* ---------- Main app ---------- */
+  #app-screen{display:none;}
+
+  .month-picker{
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    margin-bottom:20px;
+  }
+  .month-picker button{
+    background:none; border:none; color:var(--moss); font-size:20px; cursor:pointer;
+    width:32px; height:32px; border-radius:50%;
+  }
+  .month-picker button:hover{background:var(--line);}
+  .month-picker .month-label{font-family:'Fraunces',serif; font-size:17px; color:var(--moss-dark); min-width:150px; text-align:center; text-transform:capitalize;}
+
+  .summary-card{
+    background:var(--moss); color:var(--cream); border-radius:var(--radius);
+    padding:22px 20px; margin-bottom:16px; box-shadow:var(--shadow);
+  }
+  .summary-card .label{font-size:12px; opacity:0.75; text-transform:uppercase; letter-spacing:0.05em;}
+  .summary-card .amount{font-family:'Fraunces',serif; font-size:34px; margin:4px 0 12px 0;}
+  .summary-bar-track{background:rgba(251,247,239,0.25); height:8px; border-radius:4px; overflow:hidden;}
+  .summary-bar-fill{background:var(--gold); height:100%; border-radius:4px; transition:width .4s ease;}
+  .summary-foot{display:flex; justify-content:space-between; margin-top:10px; font-size:12px; opacity:0.85;}
+
+  .section-label{
+    font-size:13px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft);
+    margin:22px 0 10px 0; font-weight:600;
+  }
+
+  .cat-row{
+    background:var(--card); border-radius:14px; padding:14px 16px; margin-bottom:8px;
+    border:1px solid var(--line);
+  }
+  .cat-row-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+  .cat-name{font-weight:600; font-size:14px;}
+  .cat-amounts{font-size:13px; color:var(--ink-soft);}
+  .cat-amounts b{color:var(--ink);}
+  .cat-bar-track{background:var(--line); height:7px; border-radius:4px; overflow:hidden;}
+  .cat-bar-fill{height:100%; border-radius:4px; transition:width .4s ease;}
+  .cat-bar-fill.ok{background:var(--ok);}
+  .cat-bar-fill.warn{background:var(--warn);}
+  .cat-bar-fill.danger{background:var(--clay);}
+  .cat-status{font-size:11px; margin-top:6px; font-weight:600;}
+  .cat-status.ok{color:var(--ok);}
+  .cat-status.warn{color:var(--warn);}
+  .cat-status.danger{color:var(--clay);}
+  .cat-status.none{color:var(--ink-soft); font-weight:400;}
+
+  .expense-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 0; border-bottom:1px solid var(--line);
+  }
+  .expense-item:last-child{border-bottom:none;}
+  .expense-left{display:flex; flex-direction:column;}
+  .expense-desc{font-size:14px; font-weight:600;}
+  .expense-meta{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+  .expense-amount{font-family:'Fraunces',serif; font-size:16px; white-space:nowrap;}
+  .expense-del{
+    background:none; border:none; color:var(--ink-soft); font-size:16px; cursor:pointer;
+    padding:4px 8px; margin-left:6px;
+  }
+  .expense-row-wrap{display:flex; align-items:center;}
+  .empty-state{
+    text-align:center; padding:36px 20px; color:var(--ink-soft); font-size:14px;
+  }
+
+  /* ---------- FAB + modal ---------- */
+  .fab{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    width:60px; height:60px; border-radius:50%; background:var(--clay);
+    color:var(--cream); border:none; font-size:28px; box-shadow:0 4px 16px rgba(181,101,74,0.4);
+    cursor:pointer; z-index:50; display:flex; align-items:center; justify-content:center;
+  }
+  .fab:active{transform:translateX(-50%) scale(0.94);}
+
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(43,38,33,0.5);
+    z-index:100; align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--cream); width:100%; max-width:480px; border-radius:22px 22px 0 0;
+    padding:24px 20px 32px 20px; max-height:88vh; overflow-y:auto;
+    animation: slideup .25s ease;
+  }
+  @keyframes slideup{ from{transform:translateY(30px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+  .modal h2{font-size:20px; color:var(--moss-dark); margin-bottom:16px;}
+  label{display:block; font-size:12px; color:var(--ink-soft); margin-bottom:5px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;}
+  .field{margin-bottom:14px;}
+  .suggestion-chip{
+    display:inline-flex; align-items:center; gap:6px; background:#EFEAD9; color:var(--moss-dark);
+    padding:8px 12px; border-radius:20px; font-size:13px; margin-bottom:10px; font-weight:600;
+  }
+  select{
+    width:100%; padding:13px 14px; border-radius:11px; border:1.5px solid var(--line);
+    background:#fff; font-family:'Inter',sans-serif; font-size:15px; color:var(--ink);
+    margin-bottom:12px; outline:none; appearance:none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%236B6459' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 14px center;
+  }
+  .modal-actions{display:flex; gap:10px; margin-top:6px;}
+  .close-modal{
+    background:none; border:none; font-size:22px; color:var(--ink-soft); cursor:pointer;
+    position:absolute; top:18px; right:20px;
+  }
+  .modal-inner{position:relative;}
+  .toast{
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%);
+    background:var(--moss-dark); color:var(--cream); padding:12px 20px; border-radius:30px;
+    font-size:14px; z-index:200; box-shadow:var(--shadow); opacity:0; transition:opacity .25s;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="leaf-mark">🌿</div>
+    <h1>Savia</h1>
+    <p>Tus finanzas, con calma.</p>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="tu@email.com" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="error-msg" id="login-error"></div>
+    <button class="btn" id="login-btn">Entrar</button>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app-screen">
+  <div class="app">
+    <div class="topbar">
+      <div class="brand"><span class="leaf">🌿</span><h1>Savia</h1></div>
+      <button class="logout-btn" id="logout-btn">Cerrar sesión</button>
+    </div>
+
+    <div class="month-picker">
+      <button id="prev-month">‹</button>
+      <div class="month-label" id="month-label">—</div>
+      <button id="next-month">›</button>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">Gastado este mes</div>
+      <div class="amount" id="total-amount">$0</div>
+      <div class="summary-bar-track"><div class="summary-bar-fill" id="total-bar" style="width:0%"></div></div>
+      <div class="summary-foot">
+        <span id="total-pct">0% del sueldo</span>
+        <span id="total-resto">Sueldo: $2.400.000</span>
+      </div>
+    </div>
+
+    <div class="section-label">Presupuesto por categoría</div>
+    <div id="categories-list"></div>
+
+    <div class="section-label">Últimos gastos</div>
+    <div id="expenses-list" class="cat-row"></div>
+  </div>
+</div>
+
+<button class="fab" id="open-modal-btn" title="Agregar gasto">+</button>
+
+<!-- ============ MODAL NUEVO GASTO ============ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-inner">
+      <button class="close-modal" id="close-modal-btn">×</button>
+      <h2>Nuevo gasto</h2>
+      <div class="field">
+        <label>Fecha</label>
+        <input type="date" id="input-fecha">
+      </div>
+      <div class="field">
+        <label>Descripción / comercio</label>
+        <input type="text" id="input-desc" placeholder="Ej: Coto, Uber, Farmacity...">
+      </div>
+      <div id="suggestion-area"></div>
+      <div class="field">
+        <label>Categoría</label>
+        <select id="input-categoria"></select>
+      </div>
+      <div class="field">
+        <label>Monto ($)</label>
+        <input type="number" id="input-monto" placeholder="0" inputmode="decimal">
+      </div>
+      <div class="error-msg" id="modal-error"></div>
+      <div class="modal-actions">
+        <button class="btn" id="save-expense-btn">Guardar gasto</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="categorias.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
